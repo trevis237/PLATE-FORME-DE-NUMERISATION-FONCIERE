@@ -1,9 +1,16 @@
-const Terrain = require('../models/terrains');
+const Terrain = require('../models/Terrains');
+const Document = require('../models/Document');
+const DossierTransaction = require('../models/DossierTransaction');
 
 // ajouter un terrain
 exports.ajouterTerrain = async (req, res) => {
     try {
-        const { numeroTitre, superficie, localisation, proprietaireActuel, proprietairePrecedent } = req.body;
+        const { numeroTitre, superficie, adresse, quartier, ville, 
+            proprietaireId, urlTitreFoncier, urlCNI } = req.body;
+
+            // Les fichiers uploadés (grâce à Multer)
+        const files = req.files;
+        console.log('Fichiers reçus:', files);
 
         // Vérifier si le terrain existe déjà
         const terrainExistant =await Terrain.findOne({ numeroTitre });
@@ -12,14 +19,46 @@ exports.ajouterTerrain = async (req, res) => {
         }
 
         const nouveauTerrain = new Terrain({
-            numeroTitre,
-            superficie,
-            localisation,
-            proprietaireActuel,
-            proprietairePrecedent
+            numeroTitre, superficie, adresse, quartier, ville, proprietaireId
         });
         await nouveauTerrain.save();
-        res.status(201).json({ message: 'Terrain ajouté avec succès', terrain: nouveauTerrain });
+
+         // 3. Sauvegarder les fichiers dans la table Document
+        // Si le gars a envoyé une CNI
+        if (files && files['cni']) {
+            await Document.create({
+                type_doc: 'CNI',
+                url: files['cni'][0].path, // Le chemin du fichier sur ton ordinateur
+                terrainId: nouveauTerrain._id,
+                emetteurId: proprietaireId
+            });
+        }
+
+         // Si le gars a envoyé le Titre Foncier
+        if (files && files['titreFoncier']) {
+            await Document.create({
+                type_doc: 'TITRE_FONCIER',
+                url: files['titreFoncier'][0].path,
+                terrainId: nouveauTerrain._id,
+                emetteurId: proprietaireId
+            });
+        }
+
+         // Si le gars a envoyé la Preuve de paiement
+        if (files && files['preuvePaiement']) {
+            await Document.create({
+                type_doc: 'PREUVE_PAIEMENT',
+                url: files['preuvePaiement'][0].path,
+                terrainId: nouveauTerrain._id,
+                emetteurId: proprietaireId
+            });
+        }
+
+         res.status(201).json({ 
+            message: 'Terrain et documents ajoutés avec succès !', 
+            terrain: nouveauTerrain 
+        });
+
     }catch (error) {
         res.status(500).json({ message: 'Erreur lors de l\'ajout du terrain, erreur: ' + error.message });
     }
