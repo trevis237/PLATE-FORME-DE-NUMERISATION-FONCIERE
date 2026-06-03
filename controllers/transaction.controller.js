@@ -65,3 +65,86 @@ exports.initierAchat = async (req, res) => {
         res.status(500).json({ message: 'Erreur lors de l\'initiation de la transaction, erreur: ' + error.message });
 }
 };
+
+exports.finaliserAchat = async (req, res) => {
+    try {
+        const { dossierId } = req.body;
+        const dossier = await DossierTransaction.findById(dossierId);
+        if (!dossier) {
+            return res.status(404).json({ message: 'Dossier de transaction non trouvé.' });
+        }
+        dossier.statut = 'FINALISE';
+        await dossier.save();
+        res.status(200).json({ message: 'Achat finalisé avec succès', dossier });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la finalisation de la transaction, erreur: ' + error.message });
+    }
+};
+exports.consulterTransactions = async (req, res) => {
+    try {
+        const { utilisateurId } = req.params;
+        const transactions = await DossierTransaction.find({ $or: [{ acheteurId: utilisateurId }, { vendeurId: utilisateurId }] });
+        res.status(200).json({ transactions });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la recherche des transactions, erreur: ' + error.message });
+    }
+};
+exports.consulterDetailsTransaction = async (req, res) => {
+    try {
+        const { transactionId } = req.params;
+        const transaction = await DossierTransaction.findById(transactionId);
+        if (!transaction) {
+            return res.status(404).json({ message: 'Transaction non trouvée.' });
+        }
+        res.status(200).json({ transaction });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la recherche des transactions, erreur: ' + error.message });
+    }
+};
+exports.annulerTransaction = async (req, res) => {
+    try {
+        const { transactionId } = req.params;
+        const transaction = await DossierTransaction.findById(transactionId);
+        if (!transaction) {
+            return res.status(404).json({ message: 'Transaction non trouvée.' });
+        }
+        transaction.statut = 'ANNULE';
+        await transaction.save();
+        res.status(200).json({ message: 'Transaction annulée avec succès', transaction });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de l\'annulation de la transaction, erreur: ' + error.message });
+    }
+};
+exports.listerToutesTransactions = async (req, res) => {
+    try {
+        const transactions = await DossierTransaction.find();
+        res.status(200).json({ transactions });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la recherche des transactions, erreur: ' + error.message });
+    }
+};
+exports.rechercherTransactionsParStatut = async (req, res) => {
+    try {
+        const { statut } = req.query;
+        const transactions = await DossierTransaction.find({ statut });
+        res.status(200).json({ transactions });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la recherche des transactions, erreur: ' + error.message });
+    }
+};
+exports.mettreAJourStatutTransaction = async (req, res) => {
+    try {
+        const { transactionId } = req.params;
+        const { nouveauStatut } = req.body;
+        const transaction = await DossierTransaction.findById(transactionId);
+        if (!transaction) {
+            return res.status(404).json({ message: 'Transaction non trouvée.' });
+        }
+        transaction.statut = nouveauStatut;
+        await transaction.save();
+        res.status(200).json({ message: 'Statut de la transaction mis à jour avec succès', transaction });
+    } catch (error) {
+        res.status(500).json({ message: 'Erreur lors de la mise à jour du statut de la transaction, erreur: ' + error.message });
+    }
+};
+
