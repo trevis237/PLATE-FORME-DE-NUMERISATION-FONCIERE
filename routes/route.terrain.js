@@ -1,6 +1,10 @@
 const express = require('express');
 const upload = require('../middlewares/upload');
-const { ajouterTerrain, acheterTerrain, listerTerrains, rechercherTerrain, changerStatutTerrain } = require('../controllers/terrain.controllers');
+const { ajouterTerrain, acheterTerrain, 
+     listerTerrains, rechercherTerrain, 
+     changerStatutTerrain, certifierTerrain } = 
+     require('../controllers/terrain.controllers');
+     
 const router = express.Router();
 
 // ajouterTerrain
@@ -18,6 +22,8 @@ router.get('/', listerTerrains);
 router.get('/rechercher/:numeroTitre', rechercherTerrain);
 
 router.patch('/changer-statut/:numeroTitre', changerStatutTerrain);
+
+router.patch('/certifier', upload.single('certificat'), certifierTerrain);
 
 
 module.exports = router;
