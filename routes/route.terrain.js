@@ -2,6 +2,7 @@ const express = require('express');
 const upload = require('../middlewares/upload');
 const { ajouterTerrain, acheterTerrain, listerTerrains, rechercherTerrain, changerStatutTerrain } = require('../controllers/terrain.controllers');
 const router = express.Router();
+
 // ajouterTerrain
 router.post('/ajouter', upload.fields([
      { name: 'cni', maxCount: 1 },
